@@ -1,2 +1,50 @@
-# EXAMEN_DEVOPS
-Afin de résoudre ces problèmes, la direction du DIT souhaite développer une plateforme web moderne basée sur une architecture microservices permettant de gérer l’ensemble des opérations de la bibliothèque. Vous êtes recruté en tant qu’équipe DevOps pour concevoir, développer et automatiser le déploiement de cette application.
+# 📚 Bibliothèque Numérique - DIT
+
+## Description du Projet
+
+Application de gestion de bibliothèque basée sur une architecture microservices développée pour le Dakar Institute of Technology (DIT).
+
+## 🏗️ Architecture
+
+- **Frontend**: React.js
+- **Backend Services**: Spring Boot
+- **Base de données**: PostgreSQL
+- **Conteneurisation**: Docker
+- **Orchestration**: Docker Compose
+- **CI/CD**: Jenkins
+
+## 📋 Microservices
+
+### 1. Livre Service (Port 8081)
+- Gestion des livres (CRUD)
+- Recherche par titre, auteur, ISBN
+- Gestion des exemplaires
+
+### 2. Utilisateur Service (Port 8082)
+- Gestion des utilisateurs
+- Types: Étudiant, Professeur, Personnel administratif
+
+### 3. Emprunt Service (Port 8083)
+- Gestion des emprunts
+- Retours et pénalités
+- Détection des retards
+
+## 🚀 Installation
+
+### Prérequis
+- Docker
+- Docker Compose
+- Git
+
+### Lancement rapide
+
+```bash
+# Cloner le dépôt
+git clone https://github.com/votre-repo/bibliotheque-numerique.git
+cd bibliotheque-numerique
+
+# Lancer avec Docker Compose
+docker-compose up -d
+
+# Vérifier les services
+docker-compose ps

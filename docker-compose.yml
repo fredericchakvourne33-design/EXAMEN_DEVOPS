@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  # Base de données pour Livre Service
+  db-livre:
+    image: postgres:15-alpine
+    container_name: db-livre
+    environment:
+      POSTGRES_DB: livres_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_livre_data:/var/lib/postgresql/data
+      - ./database/init-livre.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - bibliotheque-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Base de données pour Utilisateur Service
+  db-utilisateur:
+    image: postgres:15-alpine
+    container_name: db-utilisateur
+    environment:
+      POSTGRES_DB: utilisateurs_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_utilisateur_data:/var/lib/postgresql/data
+    networks:
+      - bibliotheque-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Base de données pour Emprunt Service
+  db-emprunt:
+    image: postgres:15-alpine
+    container_name: db-emprunt
+    environment:
+      POSTGRES_DB: emprunts_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_emprunt_data:/var/lib/postgresql/data
+    networks:
+      - bibliotheque-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Livre Service
+  livre-service:
+    build:
+      context: ./backend/livre-service
+      dockerfile: Dockerfile
+    container_name: livre-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: db-livre
+      DB_PORT: 5432
+      DB_NAME: livres_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      db-livre:
+        condition: service_healthy
+    networks:
+      - bibliotheque-network
+    restart: unless-stopped
+
+  # Utilisateur Service
+  utilisateur-service:
+    build:
+      context: ./backend/utilisateur-service
+      dockerfile: Dockerfile
+    container_name: utilisateur-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: db-utilisateur
+      DB_PORT: 5432
+      DB_NAME: utilisateurs_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      db-utilisateur:
+        condition: service_healthy
+    networks:
+      - bibliotheque-network
+    restart: unless-stopped
+
+  # Emprunt Service
+  emprunt-service:
+    build:
+      context: ./backend/emprunt-service
+      dockerfile: Dockerfile
+    container_name: emprunt-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: db-emprunt
+      DB_PORT: 5432
+      DB_NAME: emprunts_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      LIVRE_SERVICE_URL: http://livre-service:8081
+      UTILISATEUR_SERVICE_URL: http://utilisateur-service:8082
+    depends_on:
+      db-emprunt:
+        condition: service_healthy
+      livre-service:
+        condition: service_started
+      utilisateur-service:
+        condition: service_started
+    networks:
+      - bibliotheque-network
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - livre-service
+      - utilisateur-service
+      - emprunt-service
+    networks:
+      - bibliotheque-network
+    restart: unless-stopped
+
+networks:
+  bibliotheque-network:
+    driver: bridge
+
+volumes:
+  postgres_livre_data:
+  postgres_utilisateur_data:
+  postgres_emprunt_data:
